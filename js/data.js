@@ -11,6 +11,69 @@ const TERRAIN = {
   CONCRETE: 5,
 };
 
+const DIFFICULTIES = {
+  recruit: {
+    id: 'recruit',
+    label: 'Recruta',
+    tag: 'Muito Fácil',
+    desc: 'Começa com Refinaria + Tanque. Inimigo calmo para aprender no seu ritmo.',
+    playerCredits: 2600,
+    playerStarterBase: 'full', // windtrap + refinery + tank
+    aiCredits: 900,
+    aiStarterTank: false,
+    aiRate: 0.45,
+    aiFirstWave: 140,
+    aiWaveGap: 78,
+    aiMaxUnits: 8,
+    aiWaveRatio: 0.45,
+  },
+  commander: {
+    id: 'commander',
+    label: 'Comandante',
+    tag: 'Equilibrado',
+    desc: 'Começa com Usina + Tanque. Desafio justo com ondas progressivas.',
+    playerCredits: 2000,
+    playerStarterBase: 'mid', // windtrap + tank
+    aiCredits: 1200,
+    aiStarterTank: false,
+    aiRate: 0.72,
+    aiFirstWave: 95,
+    aiWaveGap: 56,
+    aiMaxUnits: 14,
+    aiWaveRatio: 0.55,
+  },
+  veteran: {
+    id: 'veteran',
+    label: 'Veterano',
+    tag: 'Clássico',
+    desc: 'Ritmo fiel ao Dune II original. Requer boa economia e defesas.',
+    playerCredits: 1600,
+    playerStarterBase: 'basic',
+    aiCredits: 1600,
+    aiStarterTank: true,
+    aiRate: 1.0,
+    aiFirstWave: 65,
+    aiWaveGap: 40,
+    aiMaxUnits: 20,
+    aiWaveRatio: 0.68,
+  },
+  emperor: {
+    id: 'emperor',
+    label: 'Imperador',
+    tag: 'Difícil',
+    desc: 'IA implacável com ataques coordenados e armas de elite.',
+    playerCredits: 1300,
+    playerStarterBase: 'basic',
+    aiCredits: 2400,
+    aiStarterTank: true,
+    aiRate: 1.4,
+    aiFirstWave: 38,
+    aiWaveGap: 28,
+    aiMaxUnits: 28,
+    aiWaveRatio: 0.78,
+  },
+};
+
 const HOUSES = {
   atreides: {
     id: 'atreides',

@@ -1,10 +1,13 @@
-// Interface, controles touch/mouse, HUD, briefing rápido e loop principal
+// Interface 2026: controles touch/mouse, dificuldade graduada, HUD AAA, objetivo dinâmico e loop principal
 
 let game = null;
 let selectedHouseId = 'atreides';
+let selectedDifficulty = 'commander';
+let selectedMapSize = 64;
 let currentTab = 'buildings';
 let iconCache = {};
 let toastTimer = null;
+let toastIsUrgent = false;
 let rafId = null;
 let lastFrame = 0;
 
@@ -15,6 +18,30 @@ function showScreen(id) {
   $(id).classList.add('active');
 }
 
+// ===== SELETOR GRADUADO DE DIFICULDADE & MAPA =====
+document.querySelectorAll('#diff-pills .seg-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    SFX.unlock();
+    SFX.select();
+    selectedDifficulty = btn.dataset.diff;
+    document.querySelectorAll('#diff-pills .seg-pill').forEach((b) => b.classList.toggle('active', b === btn));
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    if (cfg) {
+      $('diff-tag').textContent = cfg.tag;
+      $('diff-desc').textContent = cfg.desc;
+    }
+  });
+});
+
+document.querySelectorAll('#map-pills .seg-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    SFX.unlock();
+    SFX.select();
+    selectedMapSize = parseInt(btn.dataset.map, 10);
+    document.querySelectorAll('#map-pills .seg-pill').forEach((b) => b.classList.toggle('active', b === btn));
+  });
+});
+
 // ===== TELA 1 -> TELA 2 (BRIEFING RÁPIDO) =====
 document.querySelectorAll('.house-card').forEach((card) => {
   card.addEventListener('click', () => {
@@ -22,10 +49,12 @@ document.querySelectorAll('.house-card').forEach((card) => {
     SFX.select();
     selectedHouseId = card.dataset.house;
     const h = HOUSES[selectedHouseId];
+    const cfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.commander;
     $('briefing-portrait').src = h.portrait;
     $('briefing-house-title').textContent = h.name.toUpperCase();
     $('briefing-quote').textContent = h.quote;
     $('briefing-orders').textContent = h.orders;
+    $('briefing-diff-badge').textContent = `${cfg.label} • ${cfg.tag}`;
     showScreen('screen-briefing');
   });
 });
@@ -43,14 +72,11 @@ $('btn-start-battle').addEventListener('click', () => {
 
 // ===== INICIALIZAÇÃO DA PARTIDA =====
 function startGame() {
-  const diff = $('select-difficulty').value;
-  const mapSize = parseInt($('select-mapsize').value, 10);
-
   iconCache = {};
   showScreen('screen-game');
   resizeCanvas();
 
-  game = new GameEngine(selectedHouseId, diff, mapSize, {
+  game = new GameEngine(selectedHouseId, selectedDifficulty, selectedMapSize, {
     onToast: showToast,
     onBuildReady: () => renderBuildGrid(),
     onEnd: showEndModal,
@@ -61,12 +87,17 @@ function startGame() {
   $('modal-end').classList.add('hidden');
   $('place-banner').classList.add('hidden');
   $('super-banner').classList.add('hidden');
+  $('btn-speed').textContent = '1×';
 
   currentTab = 'buildings';
   updateTabButtons();
   renderBuildGrid();
   updateDockMode();
-  showToast('Base pronta! Construa uma Usina Eólica e uma Refinaria.');
+  showToast(
+    selectedDifficulty === 'recruit'
+      ? 'Modo Recruta ativo: sua Refinaria e Carryall já estão colhendo Especiaria!'
+      : 'Base operacional! Expanda sua economia e prepare suas defesas.'
+  );
 
   if (rafId) cancelAnimationFrame(rafId);
   lastFrame = performance.now();
@@ -94,7 +125,23 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
-// ===== HUD & PAINÉIS =====
+// ===== HUD, OBJETIVO DINÂMICO & PAINÉIS =====
+function computeObjectiveText() {
+  const myB = game.buildings.filter((b) => b.team === 0 && b.hp > 0);
+  const has = (t) => myB.some((b) => b.type === t);
+  if (game.buildQueue?.ready) {
+    return `✅ ${BUILDINGS[game.buildQueue.id].name} pronto!`;
+  }
+  if (game.teams[0].power < 0) return '⚡ Energia baixa! Construa outra Usina Eólica';
+  if (!has('windtrap')) return '🎯 Construa uma Usina Eólica (⚡ Energia)';
+  if (!has('refinery')) return '🎯 Construa uma Refinaria para colher Especiaria';
+  if (!has('barracks') && !has('light_factory')) return '🎯 Construa um Quartel ou Fábrica Leve';
+  const army = game.units.filter((u) => u.team === 0 && u.hp > 0 && !u.isHarvester).length;
+  if (army < 5) return '🎯 Treine tropas na aba 🛡 Tropas para defender sua base';
+  if (!has('radar')) return '🎯 Construa o Posto Radar para ativar o Minimapa';
+  return `⚔ Destrua a base da ${game.teams[1].house.name}`;
+}
+
 function updateHUD() {
   const t0 = game.teams[0];
   $('hud-credits').textContent = Math.floor(t0.credits);
@@ -103,7 +150,7 @@ function updateHUD() {
   const pwrPct = t0.powerUse === 0 ? 100 : Math.min(100, Math.round((t0.powerProd / Math.max(1, t0.powerUse)) * 100));
   const bar = $('hud-power-bar');
   bar.style.width = `${pwrPct}%`;
-  bar.style.background = t0.power >= 0 ? '#3cd070' : '#e04438';
+  bar.style.background = t0.power >= 0 ? '#42db7c' : '#eb4a3e';
   $('hud-power-text').textContent = `${t0.powerProd}/${t0.powerUse}`;
 
   const mins = String(Math.floor(game.elapsed / 60)).padStart(2, '0');
@@ -113,19 +160,40 @@ function updateHUD() {
   // Radar offline/online
   $('minimap-offline').classList.toggle('hidden', game.hasRadarPowered(0));
 
-  // Atualiza barra de progresso nas cartas de construção
+  // Objetivo dinâmico + botão 1-toque de posicionar
+  $('objective-text').textContent = computeObjectiveText();
+  const qpBtn = $('btn-quick-place');
+  const showQuick = !!(game.buildQueue?.ready && !game.placingBuilding);
+  qpBtn.classList.toggle('hidden', !showQuick);
+
   updateBuildProgress();
   updateSelectedBuildingBar();
   updateSelectedUnitsBar();
 }
 
+$('btn-quick-place').addEventListener('click', () => {
+  if (game && game.buildQueue?.ready) {
+    enterPlaceMode(game.buildQueue.id);
+  }
+});
+
+$('mentat-toast').addEventListener('click', () => {
+  if (game && toastIsUrgent && game.lastAttackPos) {
+    game.cam.x = game.lastAttackPos.x * TILE_SIZE;
+    game.cam.y = game.lastAttackPos.y * TILE_SIZE;
+    clampCamera();
+    SFX.select();
+  }
+});
+
 function showToast(msg, urgent = false) {
   const el = $('mentat-toast');
+  toastIsUrgent = urgent;
   $('toast-msg').textContent = msg;
-  el.style.borderColor = urgent ? '#ff5247' : '#f0a830';
+  el.style.borderColor = urgent ? '#ff5247' : '#f2b84b';
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), urgent ? 4800 : 3400);
 }
 
 // ===== TABS E GRADE DE CONSTRUÇÃO =====
@@ -144,11 +212,7 @@ function updateTabButtons() {
 }
 
 function getCachedIcon(kind, id) {
-  const key = `${kind}_${id}_${selectedHouseId}`;
-  if (!iconCache[key]) {
-    iconCache[key] = createIconCanvas(kind, id, HOUSES[selectedHouseId]);
-  }
-  return iconCache[key];
+  return createIconElement(kind, id, HOUSES[selectedHouseId]);
 }
 
 function renderBuildGrid() {

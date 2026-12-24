@@ -1,15 +1,13 @@
-// IA da Casa rival: economia, construção de base, defesa e ondas de ataque
+// IA da Casa rival com graduação de dificuldade em 4 níveis e escalada progressiva por fases
 
 class EnemyAI {
-  constructor(team, house, difficulty) {
+  constructor(team, house, difficultyId) {
     this.team = team;
     this.house = house;
-    this.difficulty = difficulty;
-    this.thinkTimer = 1.5;
-    this.attackTimer = difficulty === 'easy' ? 65 : difficulty === 'normal' ? 45 : 30;
+    this.cfg = DIFFICULTIES[difficultyId] || DIFFICULTIES.commander;
+    this.thinkTimer = 2.5;
+    this.attackTimer = this.cfg.aiFirstWave;
     this.waveCount = 0;
-
-    this.rateMult = difficulty === 'easy' ? 0.72 : difficulty === 'normal' ? 1.0 : 1.35;
   }
 
   update(dt, game) {
@@ -19,7 +17,7 @@ class EnemyAI {
 
     this.thinkTimer -= dt;
     if (this.thinkTimer <= 0) {
-      this.thinkTimer = 2.2 / this.rateMult;
+      this.thinkTimer = 2.4 / this.cfg.aiRate;
       this.manageEconomyAndBuild(game, tState, myBuildings);
       this.manageProduction(game, tState, myBuildings);
     }
@@ -27,7 +25,7 @@ class EnemyAI {
     this.attackTimer -= dt;
     if (this.attackTimer <= 0) {
       this.waveCount++;
-      this.attackTimer = this.difficulty === 'easy' ? 50 : this.difficulty === 'normal' ? 36 : 26;
+      this.attackTimer = this.cfg.aiWaveGap;
       this.launchAttackWave(game);
     }
   }
@@ -40,7 +38,9 @@ class EnemyAI {
     const conyard = myBuildings.find((b) => b.type === 'conyard');
     if (!conyard) return;
 
-    // Ordem de prioridade clássica
+    const isEasy = this.cfg.id === 'recruit';
+    const isMid = this.cfg.id === 'commander';
+
     let want = null;
     if (tState.power < 15 || !this.hasBuilding(myBuildings, 'windtrap')) {
       want = 'windtrap';
@@ -50,15 +50,15 @@ class EnemyAI {
       want = 'barracks';
     } else if (!this.hasBuilding(myBuildings, 'light_factory')) {
       want = 'light_factory';
-    } else if (myBuildings.filter((b) => b.type === 'turret').length < 2) {
+    } else if (myBuildings.filter((b) => b.type === 'turret').length < (isEasy ? 1 : 2)) {
       want = 'turret';
-    } else if (!this.hasBuilding(myBuildings, 'heavy_factory')) {
+    } else if (!isEasy && !this.hasBuilding(myBuildings, 'heavy_factory') && game.elapsed > (isMid ? 110 : 50)) {
       want = 'heavy_factory';
-    } else if (myBuildings.filter((b) => b.type === 'refinery').length < 2 && this.difficulty !== 'easy') {
+    } else if (!isEasy && !isMid && myBuildings.filter((b) => b.type === 'refinery').length < 2) {
       want = 'refinery';
-    } else if (!this.hasBuilding(myBuildings, 'radar')) {
+    } else if (!isEasy && !this.hasBuilding(myBuildings, 'radar')) {
       want = 'radar';
-    } else if (myBuildings.filter((b) => b.type === 'rocket_turret').length < 2 && this.difficulty !== 'easy') {
+    } else if (this.cfg.id === 'emperor' && myBuildings.filter((b) => b.type === 'rocket_turret').length < 2) {
       want = 'rocket_turret';
     }
 
@@ -66,7 +66,6 @@ class EnemyAI {
     const def = BUILDINGS[want];
     if (tState.credits < def.cost) return;
 
-    // Procura local válido perto do Pátio de Construção
     for (let attempt = 0; attempt < 24; attempt++) {
       const tx = conyard.tx + Math.floor((Math.random() - 0.5) * 14);
       const ty = conyard.ty + Math.floor((Math.random() - 0.5) * 14);
@@ -80,26 +79,31 @@ class EnemyAI {
 
   manageProduction(game, tState, myBuildings) {
     const myUnits = game.units.filter((u) => u.team === this.team && u.hp > 0);
-    const maxUnits = this.difficulty === 'easy' ? 12 : this.difficulty === 'normal' ? 18 : 26;
-    if (myUnits.length >= maxUnits) return;
+    if (myUnits.length >= this.cfg.aiMaxUnits) return;
 
     const harvesters = myUnits.filter((u) => u.isHarvester).length;
     const hasHeavy = this.hasBuilding(myBuildings, 'heavy_factory');
     const hasLight = this.hasBuilding(myBuildings, 'light_factory');
     const hasBarracks = this.hasBuilding(myBuildings, 'barracks');
 
-    if (hasHeavy && harvesters < 2 && tState.credits >= UNITS.harvester.cost) {
+    if (hasHeavy && harvesters < 2 && this.cfg.id !== 'recruit' && tState.credits >= UNITS.harvester.cost) {
       tState.credits -= UNITS.harvester.cost;
       game.spawnUnitFromFactory('harvester', this.team);
       return;
     }
 
+    // Escalada progressiva por fases (evita tanques pesados no começo em níveis mais fáceis)
     const pool = [];
     if (hasBarracks) pool.push('infantry', 'trooper');
     if (hasLight) pool.push('trike', 'quad');
-    if (hasHeavy) {
-      pool.push('tank', 'tank', 'siege_tank', 'missile_tank');
-      if (this.waveCount >= 2) pool.push(this.house.specialUnit);
+    if (hasHeavy && (this.waveCount >= 1 || this.cfg.id === 'emperor')) {
+      pool.push('tank', 'tank');
+      if (this.waveCount >= 2 || this.cfg.id === 'emperor') {
+        pool.push('siege_tank', 'missile_tank');
+      }
+      if (this.waveCount >= 3 || (this.cfg.id === 'emperor' && this.waveCount >= 1)) {
+        pool.push(this.house.specialUnit);
+      }
     }
     if (pool.length === 0) return;
 
@@ -115,17 +119,24 @@ class EnemyAI {
     const fighters = game.units.filter(
       (u) => u.team === this.team && u.hp > 0 && !u.isHarvester && !u.attackTarget
     );
-    if (fighters.length < 3) return;
+    const minWave = this.cfg.id === 'recruit' ? 2 : 3;
+    if (fighters.length < minWave) return;
 
     const playerTargets = game.buildings.filter((b) => b.team === 0 && b.hp > 0);
     if (playerTargets.length === 0) return;
 
     const target = playerTargets[Math.floor(Math.random() * playerTargets.length)];
-    const sendCount = Math.max(3, Math.floor(fighters.length * 0.7));
+    const maxCap = this.cfg.id === 'recruit' ? 3 : this.cfg.id === 'commander' ? 5 : 12;
+    const sendCount = Math.min(maxCap, Math.max(minWave, Math.floor(fighters.length * this.cfg.aiWaveRatio)));
+
     for (let i = 0; i < sendCount; i++) {
       const u = fighters[i];
       u.moveTarget = { x: target.cx, y: target.cy };
       u.attackMove = true;
+    }
+
+    if (this.waveCount === 1) {
+      game.notify(`⚠ Batedores da ${this.house.name} avançando!`, true);
     }
   }
 }

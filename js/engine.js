@@ -11,15 +11,14 @@ class GameEngine {
 
     const rivals = Object.keys(HOUSES).filter((k) => k !== playerHouseId);
     const enemyHouseId = rivals[Math.floor(Math.random() * rivals.length)];
-
-    const startCred = difficulty === 'easy' ? 1800 : difficulty === 'normal' ? 1400 : 1200;
-    const aiCred = difficulty === 'easy' ? 1100 : difficulty === 'normal' ? 1500 : 2100;
+    const dCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.commander;
+    this.diffCfg = dCfg;
 
     this.teams = [
       {
         house: HOUSES[playerHouseId],
-        credits: startCred,
-        storage: 2000,
+        credits: dCfg.playerCredits,
+        storage: 3000,
         powerProd: 20,
         powerUse: 0,
         power: 20,
@@ -30,7 +29,7 @@ class GameEngine {
       },
       {
         house: HOUSES[enemyHouseId],
-        credits: aiCred,
+        credits: dCfg.aiCredits,
         storage: 4000,
         powerProd: 20,
         powerUse: 0,
@@ -51,6 +50,7 @@ class GameEngine {
     this.floatingTexts = [];
     this.minimapPings = [];
     this.orderMarkers = [];
+    this.lastAttackPos = null;
     this.worm = new Sandworm(mapSize);
 
     // Offscreen caches para terreno orgânico e névoa suave 2026
@@ -99,11 +99,25 @@ class GameEngine {
     const N = this.map.size;
     const px = 7;
     const py = N - 11;
-    this.map.paintRect(px - 1, py - 1, 7, 7, TERRAIN.CONCRETE);
+    this.map.paintRect(px - 2, py - 2, 9, 9, TERRAIN.CONCRETE);
     this.placeBuilding('conyard', px, py, 0, true);
-    this.spawnUnit('trike', px + 4.5, py + 1.5, 0);
-    this.spawnUnit('infantry', px + 4.5, py + 3.2, 0);
-    this.spawnUnit('infantry', px + 3.5, py + 4.2, 0);
+
+    if (this.diffCfg.playerStarterBase === 'full') {
+      this.placeBuilding('windtrap', px - 2, py, 0, true);
+      this.placeBuilding('refinery', px, py + 3, 0, true);
+      this.spawnUnit('tank', px + 4.2, py + 1.2, 0);
+      this.spawnUnit('trike', px + 4.5, py + 2.6, 0);
+      this.spawnUnit('infantry', px + 3.8, py + 4.2, 0);
+    } else if (this.diffCfg.playerStarterBase === 'mid') {
+      this.placeBuilding('windtrap', px - 2, py, 0, true);
+      this.spawnUnit('tank', px + 4.2, py + 1.5, 0);
+      this.spawnUnit('trike', px + 4.5, py + 2.8, 0);
+      this.spawnUnit('infantry', px + 3.5, py + 4.0, 0);
+    } else {
+      this.spawnUnit('trike', px + 4.5, py + 1.5, 0);
+      this.spawnUnit('infantry', px + 4.5, py + 3.2, 0);
+      this.spawnUnit('infantry', px + 3.5, py + 4.2, 0);
+    }
 
     const ex = N - 11;
     const ey = 7;
@@ -111,7 +125,9 @@ class GameEngine {
     this.placeBuilding('conyard', ex, ey, 1, true);
     this.placeBuilding('windtrap', ex - 3, ey, 1, true);
     this.placeBuilding('refinery', ex, ey + 4, 1, true);
-    this.spawnUnit('tank', ex - 2, ey + 4, 1);
+    if (this.diffCfg.aiStarterTank) {
+      this.spawnUnit('tank', ex - 2, ey + 4, 1);
+    }
 
     this.cam.x = (px + 1.5) * TILE_SIZE;
     this.cam.y = (py + 1.5) * TILE_SIZE;
@@ -133,8 +149,17 @@ class GameEngine {
     }
 
     const cov = this.map.concreteCoverage(tx, ty, def.w, def.h);
-    const hpRatio = free ? 1.0 : 0.75 + 0.25 * cov;
-    const b = new Building(type, tx, ty, team, house, hpRatio);
+    // Concreto pré-construído dá bônus de blindagem (+15%); caso contrário aplica fundação automática sem punição
+    const b = new Building(type, tx, ty, team, house, 1.0);
+    if (!free && cov >= 0.75) {
+      b.maxHp = Math.round(b.maxHp * 1.15);
+      b.hp = b.maxHp;
+    }
+    for (let dy = 0; dy < def.h; dy++) {
+      for (let dx = 0; dx < def.w; dx++) {
+        this.map.setTile(tx + dx, ty + dy, TERRAIN.CONCRETE);
+      }
+    }
     this.buildings.push(b);
 
     // Refinaria entrega 1 Colheitadeira + 1 Ornitóptero Carryall para retorno ultrarrápido!
@@ -188,7 +213,7 @@ class GameEngine {
     for (let t = 0; t < 2; t++) {
       let prod = 0;
       let use = 0;
-      let storage = 1000;
+      let storage = 2000;
       for (const b of this.buildings) {
         if (b.team !== t || b.hp <= 0) continue;
         const def = BUILDINGS[b.type];
@@ -437,7 +462,8 @@ class GameEngine {
       const ex = ent.x !== undefined ? ent.x : ent.cx;
       const ey = ent.y !== undefined ? ent.y : ent.cy;
       this.minimapPings.push({ x: ex, y: ey, life: 2.2 });
-      this.notifyThrottled('Base ou unidade sob ataque!');
+      this.lastAttackPos = { x: ex, y: ey };
+      this.notifyThrottled('Base ou unidade sob ataque! Toque aqui para ver.');
     }
     if (wasAlive && ent.hp <= 0) {
       if (ent === this.worm) return;
@@ -803,6 +829,29 @@ class GameEngine {
       ctx.restore();
     }
 
+    // 3b. Zona holográfica de posicionamento sob edifícios e unidades (mantém sprites 3D 100% nítidos!)
+    if (this.placingBuilding) {
+      const N = this.map.size;
+      const pulse = 0.17 + 0.08 * Math.sin(this.elapsed * 6);
+      for (const b of this.buildings) {
+        if (b.team !== 0 || b.hp <= 0) continue;
+        const x0 = Math.max(0, b.tx - 4);
+        const x1 = Math.min(N - 1, b.tx + b.w + 3);
+        const y0 = Math.max(0, b.ty - 4);
+        const y1 = Math.min(N - 1, b.ty + b.h + 3);
+        for (let ty = y0; ty <= y1; ty++) {
+          for (let tx = x0; tx <= x1; tx++) {
+            const tile = this.map.getTile(tx, ty);
+            if (tile !== TERRAIN.ROCK && tile !== TERRAIN.CONCRETE) continue;
+            const occ = this.buildings.some((ob) => ob.hp > 0 && tx >= ob.tx && tx < ob.tx + ob.w && ty >= ob.ty && ty < ob.ty + ob.h);
+            if (occ) continue;
+            ctx.fillStyle = `rgba(70, 240, 140, ${pulse})`;
+            ctx.fillRect(tx * ts + 1, ty * ts + 1, ts - 2, ts - 2);
+          }
+        }
+      }
+    }
+
     // 4. Edifícios
     for (const b of this.buildings) {
       if (!this.isRectExplored(b.tx, b.ty, b.w, b.h)) continue;
@@ -1012,16 +1061,16 @@ class GameEngine {
     ctx.drawImage(this.fogCanvas, 0, 0, full, full);
     ctx.restore();
 
-    // 13. Preview de posicionamento de edifício
+    // 13. Moldura de preview da posição sob o cursor/toque
     if (this.placingBuilding && this.hoverTile) {
       const def = BUILDINGS[this.placingBuilding];
       const { tx, ty } = this.hoverTile;
       const valid = this.map.canPlaceBuilding(tx, ty, def.w, def.h, 0, this.buildings);
-      ctx.fillStyle = valid ? 'rgba(60, 220, 120, 0.34)' : 'rgba(235, 64, 52, 0.38)';
+      ctx.fillStyle = valid ? 'rgba(60, 245, 130, 0.32)' : 'rgba(235, 64, 52, 0.42)';
       roundRectPath(ctx, tx * ts, ty * ts, def.w * ts, def.h * ts, 5);
       ctx.fill();
-      ctx.strokeStyle = valid ? '#52ff98' : '#ff5447';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = valid ? '#62ff9f' : '#ff5447';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
     }
 

@@ -5,90 +5,99 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#140e0a" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23140e0a'/><circle cx='16' cy='16' r='10' fill='%23f0a830'/></svg>" />
-  <title>DUNA II: Império da Especiaria — Edição Mobile</title>
+  <meta name="theme-color" content="#0d0906" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230d0906'/><circle cx='16' cy='16' r='10' fill='%23f0a830'/></svg>" />
+  <title>DUNA II: Império da Especiaria — Edição 2026</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=2026b" />
 </head>
 <body>
-  <!-- TELA 1: TÍTULO E SELEÇÃO DE CASA -->
+  <!-- TELA 1: TÍTULO CINEMATOGRÁFICO & CONFIGURAÇÃO -->
   <section id="screen-title" class="screen active">
     <div class="title-bg" style="background-image: url('assets/title_bg.jpg');"></div>
     <div class="title-overlay"></div>
 
     <div class="title-content">
       <header class="title-header">
-        <div class="subtitle-tag">ARRAKIS • 10191 A.G. • EDIÇÃO APRIMORADA</div>
+        <div class="subtitle-tag">ARRAKIS • 10191 A.G. • EDIÇÃO DEFINITIVA 2026</div>
         <h1>DUNA II</h1>
         <p class="title-sub">IMPÉRIO DA ESPECIARIA</p>
       </header>
 
-      <div class="options-bar">
-        <div class="opt-group">
-          <label for="select-difficulty">DIFICULDADE</label>
-          <select id="select-difficulty">
-            <option value="easy">Fácil</option>
-            <option value="normal" selected>Normal</option>
-            <option value="hard">Difícil</option>
-          </select>
+      <!-- SELETOR GRADUADO DE DIFICULDADE (4 NÍVEIS) -->
+      <div class="setup-panel">
+        <div class="setup-section">
+          <div class="setup-label-row">
+            <span class="setup-label">NÍVEL DE DIFICULDADE</span>
+            <span id="diff-tag" class="diff-tag">Equilibrado</span>
+          </div>
+          <div id="diff-pills" class="seg-pills">
+            <button class="seg-pill" data-diff="recruit">Recruta</button>
+            <button class="seg-pill active" data-diff="commander">Comandante</button>
+            <button class="seg-pill" data-diff="veteran">Veterano</button>
+            <button class="seg-pill" data-diff="emperor">Imperador</button>
+          </div>
+          <p id="diff-desc" class="diff-desc">Começa com Usina + Tanque. Desafio justo com ondas progressivas.</p>
         </div>
-        <div class="opt-group">
-          <label for="select-mapsize">MAPA</label>
-          <select id="select-mapsize">
-            <option value="48">Rápido (48×48)</option>
-            <option value="64" selected>Clássico (64×64)</option>
-            <option value="80">Épico (80×80)</option>
-          </select>
+
+        <div class="setup-section map-row">
+          <span class="setup-label">MAPA</span>
+          <div id="map-pills" class="seg-pills compact">
+            <button class="seg-pill" data-map="48">Rápido</button>
+            <button class="seg-pill active" data-map="64">Clássico</button>
+            <button class="seg-pill" data-map="80">Épico</button>
+          </div>
         </div>
       </div>
 
       <div id="career-stats" class="career-bar hidden"></div>
 
-      <p class="choose-label">ESCOLHA SUA CASA DINÁSTICA</p>
+      <p class="choose-label">SELECIONE SUA CASA DINÁSTICA</p>
 
       <div class="houses-grid">
         <button class="house-card house-atreides" data-house="atreides">
-          <img src="assets/mentat_atreides.jpg" alt="Mentat Atreides" class="house-portrait" />
+          <img src="assets/mentat_atreides.jpg" alt="Comandante Atreides" class="house-portrait" />
           <div class="house-info">
             <div class="house-name">CASA ATREIDES</div>
-            <div class="house-trait">Equilibrada • Tanque Sônico • Fremen</div>
-            <div class="house-desc">Nobreza e tática superior. Unidades precisas e aliados do deserto.</div>
+            <div class="house-trait">Tanque Sônico • Guerreiros Fremen</div>
+            <div class="house-desc">Nobreza e tática precisa. Tropas equilibradas e aliados do deserto.</div>
           </div>
-          <span class="house-cta">COMANDAR ▶</span>
+          <span class="house-cta">JOGAR ▶</span>
         </button>
 
         <button class="house-card house-harkonnen" data-house="harkonnen">
-          <img src="assets/mentat_harkonnen.jpg" alt="Mentat Harkonnen" class="house-portrait" />
+          <img src="assets/mentat_harkonnen.jpg" alt="Comandante Harkonnen" class="house-portrait" />
           <div class="house-info">
             <div class="house-name">CASA HARKONNEN</div>
-            <div class="house-trait">Força Bruta • Devastador • Mão da Morte</div>
-            <div class="house-desc">Blindagem pesada e poder de fogo implacável para esmagar rivais.</div>
+            <div class="house-trait">Devastador • Míssil Mão da Morte</div>
+            <div class="house-desc">Blindagem pesada e poder de fogo esmagador para aniquilar rivais.</div>
           </div>
-          <span class="house-cta">COMANDAR ▶</span>
+          <span class="house-cta">JOGAR ▶</span>
         </button>
 
         <button class="house-card house-ordos" data-house="ordos">
-          <img src="assets/mentat_ordos.jpg" alt="Mentat Ordos" class="house-portrait" />
+          <img src="assets/mentat_ordos.jpg" alt="Comandante Ordos" class="house-portrait" />
           <div class="house-info">
             <div class="house-name">CASA ORDOS</div>
-            <div class="house-trait">Furtiva • Desviador • Sabotador</div>
-            <div class="house-desc">Velocidade, sabotagem e tecnologia proibida de controle mental.</div>
+            <div class="house-trait">Desviador • Sabotador Furtivo</div>
+            <div class="house-desc">Velocidade superior, economia ágil e armas de conversão inimiga.</div>
           </div>
-          <span class="house-cta">COMANDAR ▶</span>
+          <span class="house-cta">JOGAR ▶</span>
         </button>
       </div>
     </div>
   </section>
 
-  <!-- TELA 2: TRANSMISSÃO RÁPIDA DO MENTAT (REFERÊNCIA AOS FILMES CLÁSSICOS) -->
+  <!-- TELA 2: TRANSMISSÃO RÁPIDA DO MENTAT -->
   <section id="screen-briefing" class="screen">
+    <div class="title-bg" style="background-image: url('assets/title_bg.jpg'); filter: blur(10px) brightness(0.32);"></div>
     <div class="briefing-card">
       <div class="briefing-header">
         <span class="blink-dot"></span>
         <span>TRANSMISSÃO DO MENTAT • ARRAKIS</span>
+        <span id="briefing-diff-badge" class="briefing-diff-badge">Comandante</span>
       </div>
       <div class="briefing-body">
         <img id="briefing-portrait" src="assets/mentat_atreides.jpg" alt="Mentat" class="briefing-portrait" />
@@ -105,22 +114,22 @@
     </div>
   </section>
 
-  <!-- TELA 3: JOGO PRINCIPAL -->
+  <!-- TELA 3: CAMPO DE BATALHA -->
   <section id="screen-game" class="screen">
-    <!-- BARRA SUPERIOR DE RECURSOS -->
+    <!-- BARRA SUPERIOR PREMIUM 2026 -->
     <header id="top-hud">
-      <div class="hud-stat" title="Créditos de Especiaria">
+      <div class="hud-stat hud-credits" title="Créditos de Especiaria">
         <span class="hud-icon">₡</span>
-        <span id="hud-credits" class="hud-val">1500</span>
-        <span id="hud-capacity" class="hud-sub">/2000</span>
+        <span id="hud-credits" class="hud-val">2000</span>
+        <span id="hud-capacity" class="hud-sub">/3000</span>
       </div>
 
-      <div class="hud-stat hud-power" title="Energia da Base">
+      <div class="hud-stat hud-power" title="Saldo de Energia">
         <span class="hud-icon">⚡</span>
         <div class="power-bar-wrap">
           <div id="hud-power-bar" class="power-bar-fill"></div>
         </div>
-        <span id="hud-power-text" class="hud-sub">100/80</span>
+        <span id="hud-power-text" class="hud-sub">120/0</span>
       </div>
 
       <div class="hud-stat hud-time">
@@ -138,13 +147,19 @@
     <div id="viewport-wrap">
       <canvas id="game-canvas"></canvas>
 
+      <!-- OBJETIVO DINÂMICO / BOTÃO 1-TOQUE DE POSICIONAR -->
+      <div id="objective-bar">
+        <span id="objective-text">🎯 Construa uma Refinaria para colher Especiaria</span>
+        <button id="btn-quick-place" class="quick-place-btn hidden">📍 POSICIONAR</button>
+      </div>
+
       <!-- MINIMAPA / RADAR -->
       <div id="minimap-wrap">
         <canvas id="minimap-canvas" width="128" height="128"></canvas>
         <div id="minimap-offline">RADAR<br/>OFFLINE</div>
       </div>
 
-      <!-- ALERTA DO MENTAT -->
+      <!-- ALERTA INTERATIVO DO MENTAT (TOQUE PARA IR AO ATAQUE!) -->
       <div id="mentat-toast" class="hidden">
         <img id="toast-portrait" src="assets/mentat_atreides.jpg" alt="" />
         <span id="toast-msg">Construção concluída!</span>
@@ -152,7 +167,7 @@
 
       <!-- BANNER DE POSICIONAMENTO DE EDIFÍCIO -->
       <div id="place-banner" class="hidden">
-        <span id="place-text">Toque na ROCHA para posicionar</span>
+        <span id="place-text">Toque na área VERDE para posicionar</span>
         <button id="btn-cancel-place" class="btn-danger-sm">Cancelar</button>
       </div>
 
@@ -162,7 +177,7 @@
         <button id="btn-cancel-super" class="btn-danger-sm">Cancelar</button>
       </div>
 
-      <!-- CONTROLES FLUTUANTES PARA CELULAR -->
+      <!-- CONTROLES FLUTUANTES COMPACTOS PARA CELULAR -->
       <div id="mobile-tools">
         <button id="btn-box-mode" class="tool-pill" title="Selecionar múltiplos com arrasto (ou segure na tela)">
           <span class="pill-icon">⬚</span>
@@ -183,21 +198,21 @@
       </div>
     </div>
 
-    <!-- PAINEL DE COMANDO INFERIOR -->
+    <!-- PAINEL DE COMANDO INFERIOR 2026 -->
     <footer id="command-dock">
       <!-- MODO CONSTRUÇÃO / BASE -->
       <div id="dock-build" class="dock-panel">
         <div class="dock-tabs">
-          <button class="dock-tab active" data-tab="buildings">🏗 Edifícios</button>
-          <button class="dock-tab" data-tab="units">🛡 Unidades</button>
+          <button class="dock-tab active" data-tab="buildings">🏗 Base</button>
+          <button class="dock-tab" data-tab="units">🛡 Tropas</button>
           <button class="dock-tab" data-tab="special">☢ Especial</button>
           <div id="selected-bldg-bar" class="hidden">
             <span id="sel-bldg-name">Pátio</span>
             <span id="sel-bldg-hp" class="hp-chip">100%</span>
             <button id="btn-bldg-upgrade" class="mini-act hidden">⬆ Nv+</button>
             <button id="btn-bldg-rally" class="mini-act hidden" title="Definir Ponto de Encontro">🚩</button>
-            <button id="btn-bldg-repair" class="mini-act">🔧</button>
-            <button id="btn-bldg-sell" class="mini-act danger">💰</button>
+            <button id="btn-bldg-repair" class="mini-act" title="Reparar">🔧</button>
+            <button id="btn-bldg-sell" class="mini-act danger" title="Vender">💰</button>
           </div>
         </div>
         <div id="build-grid" class="build-grid"></div>
@@ -228,14 +243,14 @@
     <div class="modal-box">
       <h3>COMANDO TÁTICO</h3>
       <div class="help-tips">
-        <p><strong>Toque simples:</strong> Selecionar unidade/edifício ou dar ordem de mover/atacar.</p>
-        <p><strong>Arrastar mapa:</strong> Mover câmera. Use o botão <strong>⬚ Caixa</strong> para selecionar várias unidades!</p>
-        <p><strong>Concreto:</strong> Construa Lajes de Concreto na rocha escura para edifícios com 100% de vida.</p>
-        <p><strong>Verme da Areia:</strong> Cuidado ao cruzar areia aberta! Colheitadeiras atraem Shai-Hulud.</p>
+        <p><strong>Construir:</strong> Toque no edifício, aguarde carregar e toque em <strong>📍 POSICIONAR</strong>, depois toque na área <strong>verde</strong> do mapa.</p>
+        <p><strong>Seleção rápida:</strong> Segure o dedo na tela (ou use <strong>⬚ Caixa</strong>) para selecionar várias tropas. Duplo toque seleciona todas iguais.</p>
+        <p><strong>Carryalls:</strong> Cada Refinaria inclui um Ornitóptero que transporta suas Colheitadeiras pelo ar automaticamente!</p>
+        <p><strong>Evolução:</strong> Toque no seu <strong>Pátio de Construção</strong> para evoluir para Nível 2 e 3 e liberar Tanques Pesados e o Palácio.</p>
       </div>
       <div class="modal-btns">
-        <button id="btn-resume" class="btn-primary">Continuar</button>
-        <button id="btn-restart" class="btn-secondary">Reiniciar Mapa</button>
+        <button id="btn-resume" class="btn-primary">Continuar Batalha</button>
+        <button id="btn-restart" class="btn-secondary">Reiniciar Partida</button>
         <button id="btn-quit" class="btn-danger">Menu Principal</button>
       </div>
     </div>
@@ -255,13 +270,13 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=2026"></script>
-  <script src="js/audio.js?v=2026"></script>
-  <script src="js/sprites.js?v=2026"></script>
-  <script src="js/map.js?v=2026"></script>
-  <script src="js/entities.js?v=2026"></script>
-  <script src="js/ai.js?v=2026"></script>
-  <script src="js/engine.js?v=2026"></script>
-  <script src="js/ui.js?v=2026"></script>
+  <script src="js/data.js?v=2026b"></script>
+  <script src="js/audio.js?v=2026b"></script>
+  <script src="js/sprites.js?v=2026b"></script>
+  <script src="js/map.js?v=2026b"></script>
+  <script src="js/entities.js?v=2026b"></script>
+  <script src="js/ai.js?v=2026b"></script>
+  <script src="js/engine.js?v=2026b"></script>
+  <script src="js/ui.js?v=2026b"></script>
 </body>
 </html>
